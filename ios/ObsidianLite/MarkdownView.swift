@@ -385,10 +385,8 @@ struct MarkdownParser {
     private func imageParts(_ line: String) -> (alt: String, path: String)? {
         guard line.hasPrefix("!["), line.hasSuffix(")"),
               let middle = line.range(of: "](") else { return nil }
-        let alt = String(line[line.index(line.startIndex, offsetBy: 2)
-                              ..<middle.lowerBound])
-        let path = String(line[middle.upperBound
-                               ..<line.index(before: line.endIndex)])
+        let alt = String(line[line.index(line.startIndex, offsetBy: 2)..<middle.lowerBound])
+        let path = String(line[middle.upperBound..<line.index(before: line.endIndex)])
             .trimmingCharacters(in: .whitespaces)
         guard !path.isEmpty, !path.contains(" ") else { return nil }
         return (alt, path)
