@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What the explain sheet is explaining: the tapped concept text and the
+/// What the explain panel is explaining: the tapped concept text and the
 /// note it auto-linked to.
 struct ExplainTarget: Identifiable {
     let concept: String
@@ -53,29 +53,63 @@ enum ExplainPrompt {
     }
 }
 
-/// Tap-to-explain sheet: streams a local model's answer, grounded only in
-/// the target note and its linked/backlinked notes.
+/// Tap-to-explain panel, embedded inline in the note detail (no sheet):
+/// streams a local model's answer, grounded only in the target note and
+/// its linked/backlinked notes. Closing it is the ✕ button; opening the
+/// explained note is a plain selection change in the parent.
 struct ExplainView: View {
     let target: ExplainTarget
     var onOpenNote: (Note) -> Void = { _ in }
     var onAutoLink: (String, Note) -> Void = { _, _ in }
+    var onClose: () -> Void = {}
 
     @EnvironmentObject private var store: NoteStore
     @EnvironmentObject private var engine: LlamaEngine
-    @Environment(\.dismiss) private var dismiss
+
+    @AppStorage("noteFontFamily") private var fontFamilyRaw =
+        NoteFontFamily.system.rawValue
+    @AppStorage("noteFontSize") private var fontSize = 17.0
 
     @State private var answer = ""
     @State private var errorMessage: String?
     @State private var isRunning = false
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(engine.statusText)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+    private var fontFamily: NoteFontFamily {
+        NoteFontFamily(rawValue: fontFamilyRaw) ?? .system
+    }
 
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Label("Explain: \(target.concept)",
+                      systemImage: "text.bubble")
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+                if isRunning {
+                    Button("Stop") { engine.stop() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+                Button("Open note") { onOpenNote(target.target) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                Button {
+                    engine.stop()
+                    onClose()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Close explanation")
+            }
+
+            Text(engine.statusText)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
                     if let errorMessage {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Local explanation unavailable.")
@@ -83,7 +117,7 @@ struct ExplainView: View {
                             Text(errorMessage)
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
-                            Text("The notes themselves still work — open the note below, or load a GGUF model under Local AI.")
+                            Text("The notes themselves still work — open the note above, or load a GGUF model under Local AI.")
                                 .font(.callout)
                                 .foregroundStyle(.secondary)
                         }
@@ -99,6 +133,8 @@ struct ExplainView: View {
                         MarkdownView(
                             note: Note(title: "__explain__", body: answer),
                             notes: store.notes,
+                            fontFamily: fontFamily,
+                            fontSize: fontSize,
                             onAutoLink: onAutoLink)
                     }
 
@@ -113,39 +149,28 @@ struct ExplainView: View {
                     }
                     .font(.footnote)
                 }
-                .padding()
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle("Explain: \(target.concept)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    if isRunning {
-                        Button("Stop") { engine.stop() }
-                    } else {
-                        Button("Open note") {
-                            onOpenNote(target.target)
-                            dismiss()
-                        }
-                    }
-                }
-            }
-            .task { await run() }
-            .onDisappear { engine.stop() }
+            .frame(maxHeight: 280)
         }
+        .padding(12)
+        .background(Color.accentColor.opacity(0.07))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.accentColor.opacity(0.25), lineWidth: 1))
+        .task(id: target.id) { await run() }
+        .onDisappear { engine.stop() }
     }
 
     private func run() async {
+        answer = ""
+        errorMessage = nil
         guard engine.isReady else {
             errorMessage = "No local model is loaded. \(engine.statusText)"
             return
         }
         isRunning = true
-        answer = ""
-        errorMessage = nil
         do {
             var params = GenParams()
             params.maxTokens = 512
@@ -162,7 +187,9 @@ struct ExplainView: View {
                 errorMessage = "The local model returned no explanation text."
             }
         } catch {
-            errorMessage = error.localizedDescription
+            if !Task.isCancelled {
+                errorMessage = error.localizedDescription
+            }
         }
         isRunning = false
     }

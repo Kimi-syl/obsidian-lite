@@ -22,8 +22,8 @@ android {
         applicationId = "com.kimisyl.obsidianlite"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 10
+        versionName = "1.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -70,5 +70,11 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Bundled OCR: this artifact ships the Latin text-recognition model
+    // inside the APK (unlike the Play-services variant, which downloads it),
+    // so OCR works offline and the app still needs no INTERNET permission.
+    // The summariser is our own extractive engine (Summarizer.kt), and the
+    // LaTeX renderer is ours too (Latex.kt) — no further dependencies.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     // Notes JSON uses org.json, which ships with Android — no extra dependency.
 }
