@@ -1,7 +1,7 @@
 // Real llama.cpp JNI bridge, shape adapted from Kimi-syl/PocketLLM.
 #include <jni.h>
 #include <android/log.h>
-#include "../../../../native/llama_core.h"
+#include "../../../../../native/llama_core.h"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,"ObsidianLiteLlama",__VA_ARGS__)
 static ObsidianLlama* from(jlong h){return reinterpret_cast<ObsidianLlama*>(h);}
 static std::string str(JNIEnv* e,jstring s){if(!s)return{};const char*c=e->GetStringUTFChars(s,nullptr);std::string r=c?c:"";if(c)e->ReleaseStringUTFChars(s,c);return r;}

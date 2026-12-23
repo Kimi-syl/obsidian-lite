@@ -138,7 +138,7 @@ final class LlamaEngine: ObservableObject {
                     try LlamaContext(modelPath: path,
                                      contextSize: Int32(clampedContext),
                                      batchSize: batchSize,
-                                     threads: threads,
+                                     threads: Int32(threads),
                                      nGpuLayers: layers)
                 }.value
                 break
