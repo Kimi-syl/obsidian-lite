@@ -1,49 +1,22 @@
 # Obsidian Lite v0.1
 
-Markdown notes that link themselves — plus tap-to-explain from a local model, with **no server**.
-
-Open `index.html` in a browser (or serve the folder with any static file server for the smoothest module/WASM loading). Notes are stored in `localStorage`.
+Standalone Android (Kotlin/Compose) + iOS (SwiftUI, iOS 17+) markdown notes that link themselves, with tap-to-explain from a local GGUF model. No server, no accounts, no sync.
 
 ## Features
+- Notes CRUD + search, persisted on device; seed Econ notes (GDP, GNI, Value Added, Re-exports, Visible Trade)
+- Markdown render: headings, bold/italic, lists, code, blockquotes (iOS also tables)
+- Auto-link titles/aliases: longest-match-first, first occurrence per concept, skips code/links/own title; backlinks + links-out
+- Tap a linked concept: grounded explanation using only linked notes, quoting the exact line, saying if not covered
 
-- **Markdown rendering** — headings, bold/italic, lists, tables, blockquotes, inline code and fenced code blocks.
-- **Notes CRUD + search** — create, edit, delete; title, aliases and body are searchable. Everything persists in `localStorage`.
-- **Auto-linking** — mentions of other notes' titles/aliases become links automatically, no `[[ ]]` needed.
-  - Longest match first (`visible trade balance` beats `visible trade`)
-  - First occurrence per concept per note only
-  - Skips code blocks, inline code, existing links, and the note's own title/aliases
-- **Backlinks + links out** — shown under every note.
-- **Tap-to-explain** — tap an auto-linked concept and a local model explains it using only that note and its linked/backlinked notes, quoting the exact line it used, and saying so if the notes don't cover it.
-- **Seed notes** — GDP, GNI, Value Added, Re-exports and Visible Trade cross-link each other so the idea verifies immediately.
+## Local AI — adapted from PocketLLM
+Engine design copied/adapted from [Kimi-syl/PocketLLM](https://github.com/Kimi-syl/PocketLLM): `LlamaEngine` Empty/Loading/Ready/Error state, serialized generation, chat template, token streaming, cooperative stop, GPU→CPU fallback. Android keeps PocketLLM's JNI bridge shape (`LlamaBridge` external funs); iOS keeps its ObjC++ `LlamaContext` bridge.
 
-Deliberately cut from v0.1: graph view, plugins, sync, accounts, embeddings/vector search.
+**Honest status:** llama.cpp itself is not vendored yet. Native bridges are stubs that fail model load with a clear error — no fake inference. Vendoring steps are in `android/README.md` and `ios/README.md` (add llama.cpp submodule/XCFramework, drop in PocketLLM's JNI/ObjC++ implementation).
 
-## Local AI: adapted from PocketLLM
-
-The local-inference design is copied/adapted from **[Kimi-syl/PocketLLM](https://github.com/Kimi-syl/PocketLLM)**:
-
-- PocketLLM runs **GGUF models locally with llama.cpp**; Obsidian Lite does the same in the browser.
-- PocketLLM's `LlamaEngine` keeps an **Empty / Loading / Ready / Error** state, **serializes generation** so one inference runs at a time, applies the model's **chat template**, **streams tokens**, and supports stopping. `LocalLlamaEngine` in `app.js` mirrors that shape.
-- The one necessary adaptation: PocketLLM loads llama.cpp through Android/JVM **JNI**, which a browser cannot load. Here llama.cpp runs as **WebAssembly** via [wllama](https://github.com/ngxson/wllama), loaded from CDN, and you pick a `.gguf` file from disk.
-
-There is **no server and no OpenAI-compatible endpoint configuration**: pick a small GGUF model under **Local AI**, tap **Load model**, then tap any auto-linked concept. The model file and your notes stay in the browser tab; nothing is sent anywhere for inference. (The wllama JS/WASM runtime itself is fetched from the jsDelivr CDN on first model load.)
-
-Tips:
-
-- Small quantized instruct models (roughly 0.5B–3B, Q4) are the practical browser range.
-- Context size defaults to 4096; lower it if loading runs out of memory.
-- Multi-threaded WASM needs cross-origin isolation headers (COOP/COEP) from your static host; without them it still runs single-threaded.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `index.html` | Page structure |
-| `style.css` | Styling (light/dark via `prefers-color-scheme`) |
-| `app.js` | Notes, markdown, auto-linker, backlinks, `LocalLlamaEngine` |
-
-No build step, no framework, no platform-specific features.
+## Build
+- Android: open `android/` in Android Studio (AGP 8.7.3, Kotlin 2.0.21, SDK 35, min 26), run `gradle wrapper` if needed, Build APK. See android/README.md.
+- iOS: open `ios/ObsidianLite.xcodeproj` in Xcode, pick your team, run on iOS 17+ device. See ios/README.md.
+- Web prototype kept in `web/` (open index.html).
 
 ## License
-
-MIT — see [LICENSE](LICENSE). Local-inference approach adapted from Kimi-syl/PocketLLM; llama.cpp/WASM runtime by wllama.
+MIT. Local-inference approach adapted from Kimi-syl/PocketLLM.

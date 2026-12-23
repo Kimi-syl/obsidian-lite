@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws the real UI (Material 3, light/dark from the system);
+         this theme only covers the window before the first frame. -->
+    <style name="Theme.ObsidianLite" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

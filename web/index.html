@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Obsidian Lite</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Obsidian Lite</h1>
+      <p>Markdown notes that link themselves.</p>
+    </div>
+    <button id="new-note" type="button">+ New note</button>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar" aria-label="Notes">
+      <label class="search-label" for="search">Search notes</label>
+      <input id="search" type="search" placeholder="Search title or text…">
+      <nav id="note-list" aria-label="Note list"></nav>
+
+      <details class="settings" open>
+        <summary>Local AI (in-browser)</summary>
+        <label>
+          GGUF model file
+          <input id="model-file" type="file" accept=".gguf">
+        </label>
+        <label>
+          Context size
+          <input id="context-size" type="number" min="512" max="32768" step="512" value="4096">
+        </label>
+        <div class="actions">
+          <button id="load-model" type="button">Load model</button>
+          <button id="unload-model" type="button">Unload</button>
+        </div>
+        <p id="model-status" class="hint" role="status">No model loaded. Pick a small GGUF model; inference runs in this browser tab, with no server.</p>
+        <p class="hint">Local inference adapted from <a href="https://github.com/Kimi-syl/PocketLLM" target="_blank" rel="noreferrer">Kimi-syl/PocketLLM</a>: GGUF + llama.cpp, one serialized generation at a time. The browser build uses llama.cpp compiled to WebAssembly (wllama) instead of PocketLLM's Android/JVM JNI bridge.</p>
+      </details>
+    </aside>
+
+    <section class="content">
+      <article class="card">
+        <div class="note-heading">
+          <div>
+            <h2 id="note-title"></h2>
+            <p id="note-aliases" class="muted"></p>
+          </div>
+          <div class="actions">
+            <button id="edit-note" type="button">Edit</button>
+            <button id="delete-note" type="button" class="danger">Delete</button>
+          </div>
+        </div>
+        <div id="note-body" class="markdown"></div>
+        <section class="links-box">
+          <h3>Links out</h3>
+          <div id="links-out" class="chips"></div>
+          <h3>Backlinks</h3>
+          <div id="backlinks" class="chips"></div>
+        </section>
+      </article>
+
+      <form id="editor" class="card hidden">
+        <h2>Edit note</h2>
+        <label>Title <input id="edit-title" required></label>
+        <label>Aliases <input id="edit-aliases" placeholder="Comma-separated, e.g. Gross Domestic Product"></label>
+        <label>Markdown <textarea id="edit-body" rows="16" required></textarea></label>
+        <div class="actions">
+          <button type="submit">Save</button>
+          <button id="cancel-edit" type="button">Cancel</button>
+        </div>
+      </form>
+
+      <section id="explain-panel" class="card hidden" aria-live="polite">
+        <div class="note-heading">
+          <h2 id="explain-title">Explain</h2>
+          <div class="actions">
+            <button id="open-explained" type="button">Open note</button>
+            <button id="close-explain" type="button">Close</button>
+          </div>
+        </div>
+        <div id="explain-body" class="markdown"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer>Notes stay in your browser via localStorage. Explanations run locally in your browser after you load a GGUF model.</footer>
+  <script src="app.js"></script>
+</body>
+</html>
