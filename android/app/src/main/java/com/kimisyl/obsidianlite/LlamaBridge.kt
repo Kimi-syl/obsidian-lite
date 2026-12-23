@@ -13,8 +13,7 @@ package com.kimisyl.obsidianlite
  * Dropped for Obsidian Lite v0: PocketLLM's dual CPU-kernel builds
  * (pocketllm_v82 DotProd/FP16 selection), GPU shim libraries, quantizeFile,
  * LoRA adapters and multimodal/mmproj — a notes app explaining concepts does
- * not need them. The native side here is currently a stub; see
- * src/main/cpp/llama_jni.cpp for the llama.cpp vendoring TODO.
+ * not need them. Native side: real llama.cpp v1.2.0 via CMake FetchContent.
  */
 
 /** Streaming token callback from native code; return false to stop. */
@@ -63,7 +62,7 @@ object LlamaBridge {
     external fun backendInfo(): String
     external fun supportsGpuOffload(): Boolean
 
-    /** Returns a native handle >= 0, or -1 on failure (the stub always does). */
+    /** Returns a native handle >= 0, or -1 on failure. */
     external fun loadModel(path: String, contextSize: Int, batchSize: Int, threads: Int, gpuLayers: Int): Long
     external fun freeModel(handle: Long)
     external fun contextLength(handle: Long): Int

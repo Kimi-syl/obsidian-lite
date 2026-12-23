@@ -1,110 +1,41 @@
-//
-//  LlamaBridge.mm
-//  ObsidianLite
-//
-//  STUB — llama.cpp is not vendored yet, so model loading honestly fails.
-//
-//  The interface is adapted from Kimi-syl/PocketLLM
-//  (https://github.com/Kimi-syl/PocketLLM), whose iOS bridge wraps
-//  llama.cpp the same way its Android JNI bridge (llama_jni.cpp) does.
-//  This file implements that interface with no inference behind it:
-//  initWithModelPath:… always returns nil with a descriptive NSError, so
-//  the app builds, runs, and tells the user exactly what is missing
-//  instead of pretending a model loaded.
-//
-//  TODO(vendor llama.cpp): to make local explanation real —
-//    1. Build llama.cpp as an XCFramework for iOS (arm64 device +
-//       simulator slices, Metal enabled), e.g. with llama.cpp's
-//       build-xcframework.sh, and put it in ios/Frameworks/.
-//    2. Add the XCFramework to the ObsidianLite target (Frameworks,
-//       Libraries, and Embedded Content → Embed & Sign) and add
-//       ios/Frameworks to FRAMEWORK_SEARCH_PATHS in the project.
-//    3. Replace this stub with PocketLLM's real bridge implementation:
-//       llama_backend_init / llama_model_load_from_file /
-//       llama_init_from_model in init, llama_chat_apply_template in
-//       applyTemplate:, the sampler chain + token loop in generate:…,
-//       and an atomic stop flag checked per token in -stop.
-//    4. Keep the signatures in LlamaBridge.h unchanged — LlamaEngine.swift
-//       already drives state, serialization, streaming and stop against
-//       them, mirroring PocketLLM's LlamaEngine.
-//
-
+// Real llama.cpp bridge (v1.2.0 XCFramework via ios/scripts/build-llama.sh),
+// shape adapted from Kimi-syl/PocketLLM.
 #import "LlamaBridge.h"
-
-static NSString *const LlamaBridgeErrorDomain = @"com.obsidianlite.llama";
-static NSString *gLogPath = nil;
-
-BOOL LlamaSupportsGpuOffload(void) {
-    // No llama.cpp backend is linked yet, so there is nothing to offload to.
-    return NO;
-}
-
-void LlamaGlobalInit(void) {
-    // TODO(vendor llama.cpp): llama_backend_init().
-}
-
-void LlamaBackendFree(void) {
-    // TODO(vendor llama.cpp): llama_backend_free(). Safe no-op in the stub.
-}
-
-@implementation LlamaContext
-
-+ (void)setLogPath:(NSString *)path {
-    gLogPath = [path copy];
-}
-
-- (nullable instancetype)initWithModelPath:(NSString *)path
-                               contextSize:(int32_t)contextSize
-                                 batchSize:(int32_t)batchSize
-                                   threads:(int)threads
-                                nGpuLayers:(int32_t)nGpuLayers
-                                     error:(NSError * _Nullable * _Nullable)error {
-    (void)contextSize; (void)batchSize; (void)threads; (void)nGpuLayers;
-    if (error != NULL) {
-        NSString *message = [NSString stringWithFormat:
-            @"llama.cpp is not vendored in this build yet, so %@ cannot load. "
-             "See the TODO in ios/ObsidianLite/LlamaBridge.mm: build the "
-             "llama.cpp XCFramework, add it to the target, and drop in "
-             "PocketLLM's bridge implementation (Kimi-syl/PocketLLM).",
-            path.lastPathComponent ?: @"the model"];
-        *error = [NSError errorWithDomain:LlamaBridgeErrorDomain
-                                     code:1
-                                 userInfo:@{NSLocalizedDescriptionKey: message}];
-    }
-    return nil;
-}
-
-- (nullable NSString *)applyTemplate:(NSArray<NSArray<NSString *> *> *)messages {
-    (void)messages;
-    return nil; // No model, no chat template. LlamaEngine falls back to ChatML.
-}
-
-- (void)generate:(NSString *)prompt
-       maxTokens:(int)maxTokens
-      temperature:(float)temperature
-             topP:(float)topP
-             topK:(int)topK
-          onToken:(void (^)(NSString *piece))onToken
-       completion:(void (^)(int promptTokens, int generatedTokens, BOOL stopped))completion {
-    (void)prompt; (void)maxTokens; (void)temperature; (void)topP; (void)topK;
-    (void)onToken;
-    // Unreachable in practice (init always fails), but honour the contract:
-    // completion is called exactly once.
-    if (completion != nil) {
-        completion(0, 0, YES);
-    }
-}
-
-- (void)stop {
-    // Nothing is generating in the stub.
-}
-
-- (int32_t)contextLength {
-    return 0;
-}
-
-- (BOOL)usingGpu {
-    return NO;
-}
-
+#include "../../native/llama_core.h"
+static NSString *gLogPath=nil;
+BOOL LlamaSupportsGpuOffload(void){return llama_supports_gpu_offload()?YES:NO;}
+void LlamaGlobalInit(void){llama_backend_init();}
+void LlamaBackendFree(void){llama_backend_free();}
+@implementation LlamaContext { ObsidianLlama *_llama; }
++ (void)setLogPath:(NSString*)path{gLogPath=[path copy];}
+- (nullable instancetype)initWithModelPath:(NSString*)path contextSize:(int32_t)cs
+ batchSize:(int32_t)bs threads:(int)threads nGpuLayers:(int32_t)gpu
+ error:(NSError*_Nullable*_Nullable)error{
+  self=[super init]; if(!self)return nil;
+  _llama=new ObsidianLlama(); std::string err;
+  if(!_llama->load(path.UTF8String,cs,bs,threads,gpu,err)){
+    if(error)*error=[NSError errorWithDomain:@"com.obsidianlite.llama" code:1
+      userInfo:@{NSLocalizedDescriptionKey:[NSString stringWithUTF8String:err.c_str()]}];
+    delete _llama; _llama=nullptr; return nil;}
+  return self;}
+- (void)dealloc{delete _llama;}
+- (nullable NSString*)applyTemplate:(NSArray<NSArray<NSString*>*>*)messages{
+  std::vector<std::pair<std::string,std::string>> m;
+  for(NSArray<NSString*>*pair in messages)if(pair.count>=2)
+    m.push_back({pair[0].UTF8String,pair[1].UTF8String});
+  auto out=_llama->chat(m);
+  return out.empty()?nil:[NSString stringWithUTF8String:out.c_str()];}
+- (void)generate:(NSString*)prompt maxTokens:(int)maxTokens temperature:(float)temp
+ topP:(float)topP topK:(int)topK onToken:(void(^)(NSString*))onToken
+ completion:(void(^)(int,int,BOOL))completion{
+  ObsidianLlama* llama=_llama; std::string p=prompt.UTF8String;
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+    auto r=llama->generate(p,maxTokens,temp,topP,topK,LLAMA_DEFAULT_SEED,
+      [&](const char*data,size_t len)->bool{
+        NSString*piece=[[NSString alloc]initWithBytes:data length:len encoding:NSUTF8StringEncoding];
+        if(piece&&onToken)onToken(piece); return true;});
+    if(completion)completion(MAX(r.first,0),MAX(r.second,0),llama->stop.load()?YES:NO);});}
+- (void)stop{if(_llama)_llama->stop=true;}
+- (int32_t)contextLength{return _llama?(int32_t)llama_n_ctx(_llama->ctx):0;}
+- (BOOL)usingGpu{return _llama&&_llama->gpu?YES:NO;}
 @end

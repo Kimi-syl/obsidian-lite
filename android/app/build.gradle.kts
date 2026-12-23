@@ -10,7 +10,7 @@ android {
 
     // The NDK version is left to the locally installed SDK; only the CMake
     // version is pinned. See src/main/cpp/CMakeLists.txt — the native side is
-    // currently an honest stub (llama.cpp is not vendored yet).
+    // CMake FetchContent fetches pinned llama.cpp v1.2.0.
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

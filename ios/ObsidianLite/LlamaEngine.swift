@@ -43,7 +43,7 @@ enum LlamaEngineError: LocalizedError {
 /// The one platform adaptation: PocketLLM loads llama.cpp through
 /// Android/JVM JNI there and an Objective-C++ bridge on iOS; this engine
 /// drives that same bridge (`LlamaBridge.h`). Until llama.cpp is vendored
-/// the bridge stub fails loading honestly — see `LlamaBridge.mm`.
+/// Bridge calls llama.cpp v1.2.0 XCFramework — see `LlamaBridge.mm`.
 @MainActor
 final class LlamaEngine: ObservableObject {
 

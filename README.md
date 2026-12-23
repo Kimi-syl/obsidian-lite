@@ -11,7 +11,7 @@ Standalone Android (Kotlin/Compose) + iOS (SwiftUI, iOS 17+) markdown notes that
 ## Local AI — adapted from PocketLLM
 Engine design copied/adapted from [Kimi-syl/PocketLLM](https://github.com/Kimi-syl/PocketLLM): `LlamaEngine` Empty/Loading/Ready/Error state, serialized generation, chat template, token streaming, cooperative stop, GPU→CPU fallback. Android keeps PocketLLM's JNI bridge shape (`LlamaBridge` external funs); iOS keeps its ObjC++ `LlamaContext` bridge.
 
-**Honest status:** llama.cpp itself is not vendored yet. Native bridges are stubs that fail model load with a clear error — no fake inference. Vendoring steps are in `android/README.md` and `ios/README.md` (add llama.cpp submodule/XCFramework, drop in PocketLLM's JNI/ObjC++ implementation).
+**llama.cpp v1.2.0** (pinned, fetched at build — 252MB source not vendored): Android CMake FetchContent builds it and links the real JNI bridge; iOS run `ios/scripts/build-llama.sh` once to build `llama.xcframework` (Metal), already wired into the Xcode project. Shared core in `native/llama_core.h`: GGUF load, chat template, sampler chain, streaming decode, stop.
 
 ## Build
 - Android: open `android/` in Android Studio (AGP 8.7.3, Kotlin 2.0.21, SDK 35, min 26), run `gradle wrapper` if needed, Build APK. See android/README.md.

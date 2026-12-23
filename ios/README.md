@@ -35,16 +35,9 @@ The local-inference design is copied/adapted from
   container and loaded from there. Small quantized instruct models
   (roughly 0.5B–3B, Q4) are the practical on-device range.
 
-### ⚠️ llama.cpp is not vendored yet
+### llama.cpp v1.2.0 XCFramework
 
-`LlamaBridge.mm` is an honest stub: loading a model fails with a clear
-error instead of pretending. Everything else — notes, linking, rendering,
-the explain prompt, engine state/serialization/streaming/stop — is real and
-drives the bridge interface. To make inference real, follow the
-`TODO(vendor llama.cpp)` steps at the top of `LlamaBridge.mm`: build the
-llama.cpp XCFramework (Metal), add it to the target, and drop in
-PocketLLM's bridge implementation behind the unchanged header.
-
+Run `ios/scripts/build-llama.sh` once (fetches pinned v1.2.0, builds device+simulator Metal XCFramework into `ios/Frameworks/`, gitignored). Xcode project already links it.
 ## Files
 
 | File | Purpose |
@@ -56,7 +49,7 @@ PocketLLM's bridge implementation behind the unchanged header.
 | `ObsidianLite/MarkdownView.swift` | Simple Markdown renderer |
 | `ObsidianLite/ExplainView.swift` | Grounded explain prompt + sheet |
 | `ObsidianLite/LlamaEngine.swift` | PocketLLM-style local engine |
-| `ObsidianLite/LlamaBridge.h/.mm` | PocketLLM bridge interface / stub |
+| `ObsidianLite/LlamaBridge.h/.mm` | PocketLLM bridge interface / real llama.cpp implementation |
 | `ObsidianLite/ObsidianLite-Bridging-Header.h` | Swift ↔ ObjC++ bridge |
 | `ObsidianLite/Info.plist` | Bundle info, Files-app model drop-in |
 
