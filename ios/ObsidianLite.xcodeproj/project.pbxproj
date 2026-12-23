@@ -16,6 +16,7 @@
 		0B5100000000000000000026 /* LlamaEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5100000000000000000016 /* LlamaEngine.swift */; };
 		0B5100000000000000000027 /* LlamaBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0B5100000000000000000018 /* LlamaBridge.mm */; };
 		0B5100000000000000000030 /* llama.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0B5100000000000000000031 /* llama.xcframework */; };
+		0B5100000000000000000032 /* llama.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 0B5100000000000000000031 /* llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -88,6 +89,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 0B510000000000000000000B /* Build configuration list for PBXNativeTarget "ObsidianLite" */;
 			buildPhases = (
+				0B5100000000000000000033 /* Embed Frameworks */,
 				0B5100000000000000000007 /* Sources */,
 				0B5100000000000000000008 /* Frameworks */,
 				0B5100000000000000000009 /* Resources */,
@@ -143,6 +145,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		0B5100000000000000000033 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				0B5100000000000000000032 /* llama.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		0B5100000000000000000007 /* Sources */ = {
