@@ -1,0 +1,47 @@
+name: Build iOS IPA (unsigned)
+
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "native/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build llama.xcframework
+        run: bash ios/scripts/build-llama.sh
+
+      - name: Archive (unsigned)
+        run: |
+          xcodebuild archive \
+            -project ios/ObsidianLite.xcodeproj \
+            -scheme ObsidianLite \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$PWD/build/ObsidianLite.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          rm -rf Payload ObsidianLite-unsigned.ipa
+          mkdir -p Payload
+          cp -R build/ObsidianLite.xcarchive/Products/Applications/*.app Payload/
+          zip -r ObsidianLite-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: obsidian-lite-unsigned-ipa
+          path: ObsidianLite-unsigned.ipa
+          if-no-files-found: error
